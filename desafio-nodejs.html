@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desafio Backend — API de Gestão de Pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e28;
+    --bg4: #20253300;
+    --panel: #1e2330;
+    --border: #2a2f3e;
+    --border2: #363d52;
+    --green: #3ddc84;
+    --green-dim: #1a4a30;
+    --blue: #5b8dee;
+    --blue-dim: #1a2a4a;
+    --purple: #a78bfa;
+    --purple-dim: #2a1f4a;
+    --amber: #fbbf24;
+    --amber-dim: #3a2a0a;
+    --red: #f87171;
+    --red-dim: #3a1515;
+    --coral: #fb923c;
+    --coral-dim: #3a1f0a;
+    --teal: #34d399;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #4a5568;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── SCANLINE TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* ── GRID BG ── */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(91,141,238,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,141,238,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── LAYOUT ── */
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 3rem 2rem 6rem;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    margin-bottom: 3.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .header-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+
+  .eyebrow-line {
+    width: 32px;
+    height: 1px;
+    background: var(--green);
+  }
+
+  .eyebrow-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .header h1 {
+    font-family: var(--display);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 0.75rem;
+  }
+
+  .header h1 span { color: var(--green); }
+
+  .header-sub {
+    font-size: 14px;
+    color: var(--text2);
+    max-width: 520px;
+  }
+
+  .header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1.5rem;
+  }
+
+  .meta-tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--text2);
+    font-family: var(--mono);
+  }
+
+  .meta-tag .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    min-width: 24px;
+  }
+
+  .section-title {
+    font-family: var(--display);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .section-badge {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── TERMINAL ── */
+  .terminal {
+    background: #0a0c10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .terminal-bar {
+    background: #141720;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tbar-dot {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+  }
+
+  .tbar-title {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .terminal-body {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .t-line { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+  .t-prompt { color: var(--green); white-space: nowrap; font-size: 13px; }
+  .t-path { color: var(--blue); }
+  .t-cmd { color: var(--text); font-size: 13px; }
+  .t-out { font-size: 12px; color: var(--text3); padding-left: 0; margin-bottom: 3px; }
+  .t-ok { color: var(--green); }
+  .t-warn { color: var(--amber); }
+  .t-err { color: var(--red); }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .card-accent-green { border-left: 3px solid var(--green); }
+  .card-accent-blue  { border-left: 3px solid var(--blue); }
+  .card-accent-purple{ border-left: 3px solid var(--purple); }
+  .card-accent-amber { border-left: 3px solid var(--amber); }
+  .card-accent-red   { border-left: 3px solid var(--red); }
+  .card-accent-coral { border-left: 3px solid var(--coral); }
+  .card-accent-teal  { border-left: 3px solid var(--teal); }
+
+  .card-label {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+  }
+
+  .card h3 {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .card p {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+    font-family: var(--mono);
+  }
+
+  .concept-tag {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-family: var(--mono);
+    border: 1px solid;
+  }
+
+  /* ── CODE BLOCK ── */
+  .code-wrap {
+    background: #07090d;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 10px 0;
+    overflow: hidden;
+  }
+
+  .code-topbar {
+    background: #0d0f14;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .code-lang {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .code-file {
+    font-size: 10px;
+    color: var(--blue);
+    margin-left: auto;
+    opacity: 0.7;
+  }
+
+  .code-wrap pre {
+    padding: 1rem 1.25rem;
+    font-size: 12.5px;
+    line-height: 1.9;
+    font-family: var(--mono);
+    overflow-x: auto;
+    color: #abb2bf;
+  }
+
+  .kw  { color: #c678dd; }
+  .fn  { color: #61afef; }
+  .str { color: #98c379; }
+  .num { color: #e5c07b; }
+  .cm  { color: #4a5568; font-style: italic; }
+  .op  { color: #56b6c2; }
+  .prop{ color: #e06c75; }
+  .bool{ color: #d19a66; }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    display: flex;
+    gap: 12px;
+    padding: 1rem 1.25rem;
+    border-radius: 6px;
+    margin: 1rem 0;
+    border: 1px solid;
+  }
+
+  .info-box-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+  .info-box p { font-size: 13px; line-height: 1.6; font-family: var(--mono); }
+
+  .info-amber { background: var(--amber-dim); border-color: rgba(251,191,36,0.25); }
+  .info-amber .info-box-icon, .info-amber p { color: var(--amber); }
+
+  .info-red { background: var(--red-dim); border-color: rgba(248,113,113,0.25); }
+  .info-red p { color: var(--red); }
+
+  .info-blue { background: var(--blue-dim); border-color: rgba(91,141,238,0.25); }
+  .info-blue p { color: #93b4f0; }
+
+  .info-green { background: var(--green-dim); border-color: rgba(61,220,132,0.2); }
+  .info-green p { color: var(--green); }
+
+  /* ── TASK GRID ── */
+  .task-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin: 1rem 0;
+  }
+
+  .task-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    transition: border-color 0.2s;
+  }
+
+  .task-card:hover { border-color: var(--border2); }
+
+  .task-n {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .task-desc {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.4;
+  }
+
+  /* ── SKILLS GRID ── */
+  .skills-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1rem;
+  }
+
+  .skill-chip {
+    padding: 5px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: var(--mono);
+    border: 1px solid;
+  }
+
+  /* ── CHECKLIST ── */
+  .checklist { margin-top: 0.75rem; }
+
+  .check-row {
+    display: flex;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text2);
+    font-family: var(--mono);
+  }
+
+  .check-row:last-child { border-bottom: none; }
+
+  .check-box {
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .check-row strong { color: var(--text); font-weight: 500; }
+
+  code {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+  }
+
+  /* ── MISSION BLOCK ── */
+  .mission {
+    position: relative;
+    padding-left: 20px;
+    margin-bottom: 2rem;
+  }
+
+  .mission::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 2px;
+  }
+
+  .m-green::before  { background: var(--green); }
+  .m-blue::before   { background: var(--blue); }
+  .m-purple::before { background: var(--purple); }
+  .m-amber::before  { background: var(--amber); }
+  .m-red::before    { background: var(--red); }
+
+  .mission-num {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 5px;
+    font-family: var(--mono);
+  }
+
+  .m-green  .mission-num  { color: var(--green); }
+  .m-blue   .mission-num  { color: var(--blue); }
+  .m-purple .mission-num  { color: var(--purple); }
+  .m-amber  .mission-num  { color: var(--amber); }
+  .m-red    .mission-num  { color: var(--red); }
+
+  .mission h3 {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .mission p {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+    font-family: var(--mono);
+    margin-bottom: 8px;
+  }
+
+  .concept-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .ctag {
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-family: var(--mono);
+    border: 1px solid;
+  }
+
+  .ctag-green  { color: var(--green);  border-color: rgba(61,220,132,0.3);  background: rgba(61,220,132,0.07); }
+  .ctag-blue   { color: var(--blue);   border-color: rgba(91,141,238,0.3);  background: rgba(91,141,238,0.07); }
+  .ctag-purple { color: var(--purple); border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.07); }
+  .ctag-amber  { color: var(--amber);  border-color: rgba(251,191,36,0.3);  background: rgba(251,191,36,0.07); }
+  .ctag-red    { color: var(--red);    border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.07); }
+  .ctag-coral  { color: var(--coral);  border-color: rgba(251,146,60,0.3);  background: rgba(251,146,60,0.07); }
+  .ctag-teal   { color: var(--teal);   border-color: rgba(52,211,153,0.3);  background: rgba(52,211,153,0.07); }
+
+  /* ── DIVIDER ── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 2.5rem 0;
+    color: var(--text3);
+    font-size: 11px;
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    padding-top: 3rem;
+    border-top: 1px solid var(--border);
+    color: var(--text3);
+    font-size: 11px;
+    font-family: var(--mono);
+    line-height: 2;
+  }
+
+  .footer span { color: var(--green); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section:nth-child(2)  { animation-delay: 0.1s; }
+  .section:nth-child(3)  { animation-delay: 0.15s; }
+  .section:nth-child(4)  { animation-delay: 0.2s; }
+  .section:nth-child(5)  { animation-delay: 0.25s; }
+  .section:nth-child(6)  { animation-delay: 0.3s; }
+  .section:nth-child(7)  { animation-delay: 0.35s; }
+  .section:nth-child(8)  { animation-delay: 0.4s; }
+
+  /* ── CURSOR BLINK ── */
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 15px;
+    background: var(--green);
+    margin-left: 2px;
+    vertical-align: middle;
+    animation: blink 1.1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0; }
+  }
+
+  /* ── HIGHLIGHT ROW ── */
+  .hl-row {
+    display: flex;
+    gap: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .hl-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .hl-text { font-size: 13px; color: var(--text2); font-family: var(--mono); line-height: 1.5; }
+  .hl-text strong { color: var(--text); }
+
+  @media (max-width: 600px) {
+    .page { padding: 2rem 1rem 4rem; }
+    .task-grid { grid-template-columns: repeat(2, 1fr); }
+    .header h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="page">
+
+  <!-- ─── HEADER ─────────────────────────────────── -->
+  <header class="header">
+    <div class="header-eyebrow">
+      <div class="eyebrow-line"></div>
+      <span class="eyebrow-text">Situação-Problema · Node.js Backend</span>
+    </div>
+    <h1>API de Gestão<br>de <span>Pedidos</span><span class="cursor"></span></h1>
+    <p class="header-sub">Um desafio contextualizado para revisar métodos avançados de arrays, objetos, JSON e callbacks em JavaScript.</p>
+    <div class="header-meta">
+      <div class="meta-tag"><div class="dot" style="background:var(--green)"></div> Node.js v20.x</div>
+      <div class="meta-tag"><div class="dot" style="background:var(--blue)"></div> JavaScript ES2022+</div>
+      <div class="meta-tag"><div class="dot" style="background:var(--amber)"></div> 5 missões</div>
+      <div class="meta-tag"><div class="dot" style="background:var(--purple)"></div> Backend Developer</div>
+    </div>
+  </header>
+
+  <!-- ─── CONTEXTO DO SISTEMA ─────────────────────── -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Contexto do Sistema</span>
+      <span class="section-badge" style="background:var(--blue-dim);color:var(--blue);border:1px solid rgba(91,141,238,0.3)">cenário</span>
+    </div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="tbar-dot" style="background:#f87171"></div>
+        <div class="tbar-dot" style="background:#fbbf24"></div>
+        <div class="tbar-dot" style="background:#3ddc84"></div>
+        <span class="tbar-title">api-pedidos — node v20.x — bash</span>
+      </div>
+      <div class="terminal-body">
+        <div class="t-line">
+          <span class="t-prompt">~/<span class="t-path">projetos/api-pedidos</span> ❯</span>
+          <span class="t-cmd">node server.js</span>
+        </div>
+        <div class="t-out"><span class="t-ok">✔</span> Servidor rodando na porta 3000</div>
+        <div class="t-out"><span class="t-ok">✔</span> Conexão com banco de dados estabelecida</div>
+        <div class="t-out"><span class="t-warn">⚠</span> processarPedidos() — função não implementada</div>
+        <div class="t-out"><span class="t-warn">⚠</span> gerarRelatorio() — função não implementada</div>
+        <div class="t-out"><span class="t-warn">⚠</span> calcularMetricas() — função não implementada</div>
+        <div class="t-out"><span class="t-err">✖</span> Deploy bloqueado — 3 funções críticas pendentes</div>
+      </div>
+    </div>
+
+    <div class="card card-accent-blue">
+      <div class="card-label">// situação</div>
+      <p>Você foi contratado como <strong style="color:var(--text)">desenvolvedor backend pleno</strong> numa startup de e-commerce em crescimento acelerado. O time anterior deixou o código incompleto e você precisa implementar as funções críticas do sistema de pedidos <strong style="color:var(--amber)">antes do deploy de amanhã às 09h</strong>.</p>
+    </div>
+
+    <div class="info-box info-blue">
+      <span class="info-box-icon">💡</span>
+      <p>O sistema já possui os dados carregados em memória. Sua tarefa é implementar as funções de processamento utilizando <strong>exclusivamente os métodos funcionais de array</strong> e os padrões de manipulação de objetos e JSON do JavaScript moderno.</p>
+    </div>
+  </section>
+
+  <!-- ─── DATASET ────────────────────────────────── -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Dataset Disponível</span>
+      <span class="section-badge" style="background:var(--amber-dim);color:var(--amber);border:1px solid rgba(251,191,36,0.3)">db.js</span>
+    </div>
+
+    <div class="card">
+      <div class="card-label">// estrutura de dados disponível no módulo</div>
+      <p style="margin-bottom:12px">Você tem acesso às seguintes variáveis exportadas pelo módulo <code>db.js</code>:</p>
+
+      <div class="hl-row">
+        <span class="hl-icon" style="color:var(--amber)">▸</span>
+        <span class="hl-text"><strong>pedidos[]</strong> — array com todos os pedidos do dia, cada um contendo id, clienteId, status e array de itens</span>
+      </div>
+      <div class="hl-row">
+        <span class="hl-icon" style="color:var(--blue)">▸</span>
+        <span class="hl-text"><strong>clientes{}</strong> — objeto chave-valor com dados dos clientes indexados por ID</span>
+      </div>
+      <div class="hl-row">
+        <span class="hl-icon" style="color:var(--green)">▸</span>
+        <span class="hl-text"><strong>config.json</strong> — arquivo JSON com configurações da plataforma</span>
+      </div>
+      <div class="hl-row">
+        <span class="hl-icon" style="color:var(--purple)">▸</span>
+        <span class="hl-text"><strong>statusCallbacks{}</strong> — mapa de callbacks por status de pedido</span>
+      </div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-topbar">
+        <span class="code-lang">javascript</span>
+        <span class="code-file">db.js</span>
+      </div>
+      <pre><span class="cm">// ── Array de pedidos ────────────────────────────────────────────────</span>
+<span class="kw">const</span> pedidos = [
+  {
+    id: <span class="num">1</span>,
+    clienteId: <span class="str">"C001"</span>,
+    status: <span class="str">"aprovado"</span>,
+    itens: [
+      { produto: <span class="str">"Teclado Mecânico"</span>, preco: <span class="num">250.00</span>, qtd: <span class="num">2</span> },
+      { produto: <span class="str">"Mouse Gamer"</span>,      preco: <span class="num">89.90</span>,  qtd: <span class="num">1</span> }
+    ]
+  },
+  {
+    id: <span class="num">2</span>,
+    clienteId: <span class="str">"C002"</span>,
+    status: <span class="str">"pendente"</span>,
+    itens: [
+      { produto: <span class="str">"Monitor 27\""</span>, preco: <span class="num">1200.00</span>, qtd: <span class="num">1</span> }
+    ]
+  },
+  {
+    id: <span class="num">3</span>,
+    clienteId: <span class="str">"C001"</span>,
+    status: <span class="str">"cancelado"</span>,
+    itens: [
+      { produto: <span class="str">"Headset Pro"</span>, preco: <span class="num">350.00</span>, qtd: <span class="num">1</span> }
+    ]
+  },
+  {
+    id: <span class="num">4</span>,
+    clienteId: <span class="str">"C003"</span>,
+    status: <span class="str">"aprovado"</span>,
+    itens: [
+      { produto: <span class="str">"Webcam 1080p"</span>, preco: <span class="num">199.90</span>, qtd: <span class="num">1</span> },
+      { produto: <span class="str">"Hub USB-C"</span>,    preco: <span class="num">75.00</span>,  qtd: <span class="num">3</span> }
+    ]
+  }
+];
+
+<span class="cm">// ── Objeto de clientes (chave: ID, valor: dados do cliente) ──────────</span>
+<span class="kw">const</span> clientes = {
+  <span class="str">"C001"</span>: { nome: <span class="str">"Ana Lima"</span>,    email: <span class="str">"ana@email.com"</span>,    vip: <span class="kw">true</span>  },
+  <span class="str">"C002"</span>: { nome: <span class="str">"Bruno Melo"</span>,  email: <span class="str">"b.melo@email.com"</span>, vip: <span class="kw">false</span> },
+  <span class="str">"C003"</span>: { nome: <span class="str">"Carla Neves"</span>, email: <span class="str">"cneves@email.com"</span>, vip: <span class="kw">true</span>  }
+};
+
+module.<span class="prop">exports</span> = { pedidos, clientes };</pre>
+    </div>
+  </section>
+
+  <div class="divider">── missões ──</div>
+
+  <!-- ─── MISSÕES ────────────────────────────────── -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">Missões</span>
+      <span class="section-badge" style="background:var(--purple-dim);color:var(--purple);border:1px solid rgba(167,139,250,0.3)">5 funções</span>
+    </div>
+
+    <div class="task-grid">
+      <div class="task-card">
+        <div class="task-n" style="color:var(--green)">01</div>
+        <div class="task-desc">Filtrar pedidos aprovados</div>
+      </div>
+      <div class="task-card">
+        <div class="task-n" style="color:var(--blue)">02</div>
+        <div class="task-desc">Calcular total de cada pedido</div>
+      </div>
+      <div class="task-card">
+        <div class="task-n" style="color:var(--purple)">03</div>
+        <div class="task-desc">Verificar conformidade do lote</div>
+      </div>
+      <div class="task-card">
+        <div class="task-n" style="color:var(--amber)">04</div>
+        <div class="task-desc">Encontrar pedido por ID</div>
+      </div>
+      <div class="task-card">
+        <div class="task-n" style="color:var(--red)">05</div>
+        <div class="task-desc">Gerar relatório consolidado</div>
+      </div>
+    </div>
+
+    <!-- MISSÃO 01 -->
+    <div class="mission m-green" style="margin-top:2rem">
+      <div class="mission-num">missão 01 · filter()</div>
+      <h3>Filtrar Pedidos Aprovados</h3>
+      <p>O painel financeiro precisa exibir apenas os pedidos com <code>status: "aprovado"</code>. Implemente a função <code style="color:var(--blue)">filtrarAprovados(pedidos)</code> que retorna somente esses registros, sem modificar o array original.</p>
+
+      <div class="code-wrap">
+        <div class="code-topbar">
+          <span class="code-lang">javascript</span>
+          <span class="code-file">processador.js</span>
+        </div>
+        <pre><span class="cm">// Assinatura da função a ser implementada:</span>
+<span class="kw">function</span> <span class="fn">filtrarAprovados</span>(pedidos) {
+  <span class="cm">// TODO: retornar apenas pedidos com status "aprovado"</span>
+  <span class="cm">// Utilize Array.filter()</span>
+}
+
+<span class="cm">// Saída esperada:</span>
+<span class="fn">filtrarAprovados</span>(pedidos)
+<span class="cm">// → [ { id: 1, status: "aprovado", ... }, { id: 4, status: "aprovado", ... } ]</span></pre>
+      </div>
+
+      <div class="concept-row">
+        <span class="ctag ctag-green">Array.filter()</span>
+        <span class="ctag ctag-teal">arrow function</span>
+        <span class="ctag ctag-teal">imutabilidade</span>
+      </div>
+    </div>
+
+    <!-- MISSÃO 02 -->
+    <div class="mission m-blue">
+      <div class="mission-num">missão 02 · map() + reduce()</div>
+      <h3>Calcular Total de Cada Pedido</h3>
+      <p>O sistema de cobrança precisa saber o valor total de cada pedido. O total é calculado pela soma de <code>preco × qtd</code> de todos os itens. Implemente <code style="color:var(--blue)">calcularTotais(pedidos)</code> que retorna um <strong style="color:var(--text)">novo array</strong> onde cada pedido inclui o campo <code>total</code>.</p>
+
+      <div class="code-wrap">
+        <div class="code-topbar">
+          <span class="code-lang">javascript</span>
+          <span class="code-file">processador.js</span>
+        </div>
+        <pre><span class="cm">// Assinatura da função a ser implementada:</span>
+<span class="kw">function</span> <span class="fn">calcularTotais</span>(pedidos) {
+  <span class="cm">// TODO: retornar novo array com campo "total" em cada pedido</span>
+  <span class="cm">// Utilize Array.map() no array de pedidos</span>
+  <span class="cm">// Utilize Array.reduce() no array de itens de cada pedido</span>
+}
+
+<span class="cm">// Saída esperada:</span>
+<span class="fn">calcularTotais</span>(pedidos)
+<span class="cm">// → [</span>
+<span class="cm">//     { id: 1, ..., total: 589.90 },  // (250*2) + (89.90*1)</span>
+<span class="cm">//     { id: 2, ..., total: 1200.00 }, // (1200*1)</span>
+<span class="cm">//     { id: 3, ..., total: 350.00 },  // (350*1)</span>
+<span class="cm">//     { id: 4, ..., total: 424.90 }   // (199.90*1) + (75*3)</span>
+<span class="cm">//   ]</span></pre>
+      </div>
+
+      <div class="concept-row">
+        <span class="ctag ctag-blue">Array.map()</span>
+        <span class="ctag ctag-blue">Array.reduce()</span>
+        <span class="ctag ctag-teal">spread operator</span>
+        <span class="ctag ctag-teal">acumulador</span>
+      </div>
+    </div>
+
+    <!-- MISSÃO 03 -->
+    <div class="mission m-purple">
+      <div class="mission-num">missão 03 · every()</div>
+      <h3>Verificar Conformidade do Lote</h3>
+      <p>Antes de fechar o caixa, o sistema valida se <em>todos</em> os pedidos aprovados possuem pelo menos um item com <code>qtd ≥ 1</code> e <code>preco &gt; 0</code>. Implemente <code style="color:var(--blue)">loteValido(pedidos)</code> que retorna <code>true</code> somente se todos os pedidos aprovados passarem na validação.</p>
+
+      <div class="code-wrap">
+        <div class="code-topbar">
+          <span class="code-lang">javascript</span>
+          <span class="code-file">processador.js</span>
+        </div>
+        <pre><span class="cm">// Assinatura da função a ser implementada:</span>
+<span class="kw">function</span> <span class="fn">loteValido</span>(pedidos) {
+  <span class="cm">// TODO: verificar se TODOS os pedidos aprovados são válidos</span>
+  <span class="cm">// Use filter() para selecionar aprovados, depois every() para validar</span>
+}
+
+<span class="cm">// Saída esperada (com o dataset atual):</span>
+<span class="fn">loteValido</span>(pedidos) <span class="cm">// → true</span>
+
+<span class="cm">// Contra-exemplo (se houvesse um item inválido):</span>
+<span class="fn">loteValido</span>([...pedidos, {
+  id: <span class="num">5</span>, status: <span class="str">"aprovado"</span>,
+  itens: [{ produto: <span class="str">"Produto X"</span>, preco: <span class="num">0</span>, qtd: <span class="num">0</span> }]
+}]) <span class="cm">// → false</span></pre>
+      </div>
+
+      <div class="concept-row">
+        <span class="ctag ctag-purple">Array.every()</span>
+        <span class="ctag ctag-purple">Array.filter()</span>
+        <span class="ctag ctag-teal">validação condicional</span>
+      </div>
+    </div>
+
+    <!-- MISSÃO 04 -->
+    <div class="mission m-amber">
+      <div class="mission-num">missão 04 · find()</div>
+      <h3>Buscar Pedido por ID</h3>
+      <p>O suporte ao cliente precisa consultar um pedido específico em tempo real pelo seu ID. Implemente <code style="color:var(--blue)">buscarPedido(pedidos, id)</code> que retorna o <strong style="color:var(--text)">primeiro pedido encontrado</strong> com aquele ID, ou <code>undefined</code> caso não exista.</p>
+
+      <div class="code-wrap">
+        <div class="code-topbar">
+          <span class="code-lang">javascript</span>
+          <span class="code-file">processador.js</span>
+        </div>
+        <pre><span class="cm">// Assinatura da função a ser implementada:</span>
+<span class="kw">function</span> <span class="fn">buscarPedido</span>(pedidos, id) {
+  <span class="cm">// TODO: retornar o pedido com o id correspondente</span>
+  <span class="cm">// Utilize Array.find()</span>
+}
+
+<span class="cm">// Casos de uso esperados:</span>
+<span class="fn">buscarPedido</span>(pedidos, <span class="num">2</span>)
+<span class="cm">// → { id: 2, clienteId: "C002", status: "pendente", itens: [...] }</span>
+
+<span class="fn">buscarPedido</span>(pedidos, <span class="num">99</span>)
+<span class="cm">// → undefined</span></pre>
+      </div>
+
+      <div class="concept-row">
+        <span class="ctag ctag-amber">Array.find()</span>
+        <span class="ctag ctag-teal">early return</span>
+        <span class="ctag ctag-teal">undefined handling</span>
+      </div>
+    </div>
+
+    <!-- MISSÃO 05 -->
+    <div class="mission m-red">
+      <div class="mission-num">missão 05 · objetos + json + callback</div>
+      <h3>Gerar Relatório Consolidado com Callback</h3>
+      <p>O módulo de relatórios precisa ser flexível para diferentes destinos de saída: email, banco de dados, log de auditoria. Por isso, a função usa o padrão <strong style="color:var(--text)">callback</strong>. Implemente <code style="color:var(--blue)">gerarRelatorio(pedidos, clientes, onConcluido)</code> que:</p>
+
+      <div class="hl-row" style="margin:12px 0 6px">
+        <span class="hl-icon" style="color:var(--green)">1.</span>
+        <span class="hl-text">Filtra apenas os pedidos aprovados</span>
+      </div>
+      <div class="hl-row" style="margin-bottom:6px">
+        <span class="hl-icon" style="color:var(--blue)">2.</span>
+        <span class="hl-text">Para cada pedido aprovado, acessa <code>clientes[clienteId]</code> para obter o nome do cliente</span>
+      </div>
+      <div class="hl-row" style="margin-bottom:6px">
+        <span class="hl-icon" style="color:var(--purple)">3.</span>
+        <span class="hl-text">Calcula o total de cada pedido e o valor total geral</span>
+      </div>
+      <div class="hl-row" style="margin-bottom:12px">
+        <span class="hl-icon" style="color:var(--amber)">4.</span>
+        <span class="hl-text">Monta um objeto de relatório e chama <code>onConcluido(relatorio)</code> ao final</span>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-topbar">
+          <span class="code-lang">javascript</span>
+          <span class="code-file">relatorio.js</span>
+        </div>
+        <pre><span class="cm">// Assinatura da função a ser implementada:</span>
+<span class="kw">function</span> <span class="fn">gerarRelatorio</span>(pedidos, clientes, onConcluido) {
+  <span class="cm">// TODO: montar objeto relatorio e chamar onConcluido(relatorio)</span>
+  <span class="cm">// Acesse objetos via clientes[clienteId]</span>
+  <span class="cm">// Use map(), filter(), reduce() para compor os dados</span>
+  <span class="cm">// O callback é chamado com o objeto JSON final</span>
+}
+
+<span class="cm">// Uso esperado:</span>
+<span class="fn">gerarRelatorio</span>(pedidos, clientes, (relatorio) <span class="op">=></span> {
+  <span class="fn">console</span>.<span class="fn">log</span>(<span class="fn">JSON</span>.<span class="fn">stringify</span>(relatorio, <span class="kw">null</span>, <span class="num">2</span>));
+});
+
+<span class="cm">/* Saída esperada no callback:
+{
+  "totalPedidos": 2,
+  "valorTotal": 1014.80,
+  "geradoEm": "2024-01-15T09:30:00.000Z",
+  "pedidos": [
+    {
+      "id": 1,
+      "cliente": "Ana Lima",
+      "email": "ana@email.com",
+      "vip": true,
+      "total": 589.90
+    },
+    {
+      "id": 4,
+      "cliente": "Carla Neves",
+      "email": "cneves@email.com",
+      "vip": true,
+      "total": 424.90
+    }
+  ]
+}
+*/</span></pre>
+      </div>
+
+      <div class="concept-row">
+        <span class="ctag ctag-red">Callbacks</span>
+        <span class="ctag ctag-red">Objetos JS</span>
+        <span class="ctag ctag-red">JSON.stringify()</span>
+        <span class="ctag ctag-red">Object keys/values</span>
+        <span class="ctag ctag-red">Array.map()</span>
+        <span class="ctag ctag-red">Array.filter()</span>
+        <span class="ctag ctag-red">Array.reduce()</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── RESTRIÇÕES ─────────────────────────────── -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Restrições de Implementação</span>
+      <span class="section-badge" style="background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,0.3)">obrigatório</span>
+    </div>
+
+    <div class="info-box info-amber">
+      <span class="info-box-icon">⚠</span>
+      <p><strong>Restrição de produção:</strong> não utilize <code style="color:var(--amber)">for</code>, <code style="color:var(--amber)">while</code>, <code style="color:var(--amber)">forEach</code> ou qualquer loop imperativo nas missões 01 a 04. Utilize exclusivamente os métodos de array especificados em cada tarefa. Em code review, o uso de loops convencionais onde métodos funcionais são aplicáveis é considerado má prática neste projeto.</p>
+    </div>
+
+    <div class="info-box info-red">
+      <span class="info-box-icon">🚫</span>
+      <p>Nenhuma função deve modificar o array ou objeto original (sem mutação de estado). Utilize o operador spread <code style="color:var(--red)">{ ...objeto }</code> ou <code style="color:var(--red)">[...array]</code> para criar novas estruturas.</p>
+    </div>
+
+    <div class="info-box info-green">
+      <span class="info-box-icon">✓</span>
+      <p>O objeto de relatório da missão 05 deve ser serializável com <code style="color:var(--green)">JSON.stringify()</code> sem erros — sem referências circulares, funções ou valores <code style="color:var(--green)">undefined</code> nos campos.</p>
+    </div>
+  </section>
+
+  <!-- ─── CRITÉRIOS DE ACEITE ────────────────────── -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">Critérios de Aceite</span>
+      <span class="section-badge" style="background:var(--green-dim);color:var(--green);border:1px solid rgba(61,220,132,0.2)">definition of done</span>
+    </div>
+
+    <div class="card">
+      <div class="checklist">
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span><strong>Missão 01</strong> — <code>filtrarAprovados()</code> retorna array com apenas os pedidos de status "aprovado" (id 1 e 4), implementado com <code>.filter()</code></span>
+        </div>
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span><strong>Missão 02</strong> — <code>calcularTotais()</code> retorna novo array enriquecido com campo <code>total</code> correto em cada pedido, usando <code>.map()</code> + <code>.reduce()</code> aninhados</span>
+        </div>
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span><strong>Missão 03</strong> — <code>loteValido()</code> retorna <code>true</code> para o dataset atual e <code>false</code> se qualquer pedido aprovado tiver item inválido, usando <code>.every()</code></span>
+        </div>
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span><strong>Missão 04</strong> — <code>buscarPedido()</code> retorna o objeto do pedido quando encontrado e <code>undefined</code> para IDs inexistentes, usando <code>.find()</code></span>
+        </div>
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span><strong>Missão 05</strong> — <code>gerarRelatorio()</code> monta o JSON corretamente com totais calculados, nomes dos clientes obtidos via <code>clientes[clienteId]</code>, e dispara o callback ao final</span>
+        </div>
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span>O objeto de relatório é válido para <code>JSON.stringify()</code> — sem funções, referências circulares ou <code>undefined</code> em campos</span>
+        </div>
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span>Nenhuma função modifica o array ou objeto original (sem mutação de estado global)</span>
+        </div>
+        <div class="check-row">
+          <div class="check-box"></div>
+          <span>Nenhum loop imperativo (<code>for</code>, <code>while</code>, <code>forEach</code>) utilizado nas missões 01 a 04</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CONCEITOS REVISADOS ────────────────────── -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <span class="section-title">Conceitos Revisados</span>
+      <span class="section-badge" style="background:var(--coral-dim);color:var(--coral);border:1px solid rgba(251,146,60,0.3)">cobertura</span>
+    </div>
+
+    <div class="card">
+      <div class="card-label">// tópicos cobertos pelo desafio</div>
+      <div class="skills-grid">
+        <span class="skill-chip ctag-green">Array.filter()</span>
+        <span class="skill-chip ctag-blue">Array.map()</span>
+        <span class="skill-chip ctag-blue">Array.reduce()</span>
+        <span class="skill-chip ctag-amber">Array.find()</span>
+        <span class="skill-chip ctag-purple">Array.every()</span>
+        <span class="skill-chip ctag-coral">Callbacks</span>
+        <span class="skill-chip ctag-red">Objetos JS</span>
+        <span class="skill-chip ctag-red">JSON.stringify()</span>
+        <span class="skill-chip ctag-red">JSON.parse()</span>
+        <span class="skill-chip ctag-teal">Object.keys()</span>
+        <span class="skill-chip ctag-teal">Object.values()</span>
+        <span class="skill-chip ctag-teal">Spread operator</span>
+        <span class="skill-chip ctag-teal">Arrow functions</span>
+        <span class="skill-chip ctag-teal">Imutabilidade</span>
+        <span class="skill-chip ctag-teal">Acesso por chave</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FOOTER ─────────────────────────────────── -->
+  <footer class="footer">
+    <div>Desafio · Backend com Node.js · JavaScript ES2022+</div>
+    <div style="margin-top:4px">Situação-Problema contextualizado para desenvolvedores backend</div>
+    <div style="margin-top:12px; color: var(--text3)">
+      <span style="color:var(--green)">$</span> node processador.js <span class="cursor" style="width:7px;height:13px"></span>
+    </div>
+  </footer>
+
+</div>
+
+</body>
+</html>
